@@ -15,8 +15,8 @@ Satisfactory Mod Manager (SMM) with the newest version of each of your mods that
 build.
 
 > **Unofficial.** Not made by or affiliated with Coffee Stain Studios, ficsit.app, the Satisfactory
-> Modding team, or any mod author. Use at your own risk, and **back up your saves first**
-> (`%LOCALAPPDATA%\FactoryGame\Saved\SaveGames`).
+> Modding team, or any mod author. Use at your own risk. The app backs up your saves before it
+> installs anything (see below).
 
 ## What it does (and doesn't)
 
@@ -29,7 +29,8 @@ build.
 
 ## Download
 
-Get `Satisfactory Version Changer.exe` from the Releases page, or run the source with Python 3.10+:
+Get `Satisfactory.Version.Changer.exe` from the
+[latest release](https://github.com/Mattrx56/satisfactory-version-changer/releases/latest), or run the source with Python 3.10+:
 `python satisfactory_version_changer.py` (no extra packages needed).
 
 The first time, Windows may say **"Windows protected your PC"** because the app isn't signed.
@@ -46,7 +47,8 @@ as an .exe. If you'd rather not run the .exe, run the source code instead.
 2. **1. Download.** Steam's console opens and the command is already copied. Click the box at the
    bottom of the Console tab, press **Ctrl+V**, then **Enter**. It's about 28 GB and Steam shows no
    progress bar, but the app does. Leave Steam open.
-3. **2. Install.** Copies the older build over your game. Your mods and saves aren't touched.
+3. **2. Install.** First backs up all your saves, then copies the older build over your game. Your
+   mods and saves aren't touched.
 4. **3. Stop Steam auto-updating.** Exit Steam completely first (Steam menu > Exit), click the
    button, then start Steam again.
 5. **Desktop shortcut.** Makes a `Satisfactory` shortcut on your desktop that starts the game's
@@ -61,6 +63,13 @@ as an .exe. If you'd rather not run the .exe, run the source code instead.
    to check: everything should be green, and the app warns you if SMM is still on another profile.
 7. Optional: **Delete download** frees the 28 GB download copy. Keeping it lets you switch back
    quickly if Steam updates the game by accident.
+
+## Save backups
+
+**2. Install** zips your whole save folder (`%LOCALAPPDATA%\FactoryGame\Saved\SaveGames`) into
+`Documents\Satisfactory save backups\<date time>.zip` before it changes anything. You can also click
+**Back up saves** at any time, for example before loading your save on a different build or with
+different mods. To restore a save, unzip the backup back into the save folder.
 
 ## Keeping the old version
 

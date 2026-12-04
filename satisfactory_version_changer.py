@@ -23,7 +23,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 APP_NAME = "Satisfactory Version Changer"
-APP_VERSION = "1.0.1"
+APP_VERSION = "1.0.2"
 USER_AGENT = f"SatisfactoryVersionChanger/{APP_VERSION}"
 APP_ID = 526870          # Satisfactory
 DEPOT_ID = 526871        # Satisfactory Windows game files
@@ -107,6 +107,33 @@ def save_settings(data):
         SETTINGS_FILE.write_text(json.dumps(data, indent=2), encoding="utf-8")
     except OSError:
         pass
+
+
+SAVES_DIR = Path(os.environ.get("LOCALAPPDATA", "")) / "FactoryGame" / "Saved" / "SaveGames"
+
+
+def documents_dir():
+    """The user's Documents folder (follows OneDrive/folder redirection)."""
+    try:
+        import ctypes
+        buf = ctypes.create_unicode_buffer(260)
+        if ctypes.windll.shell32.SHGetFolderPathW(None, 5, None, 0, buf) == 0 and buf.value:
+            return Path(buf.value)
+    except (AttributeError, OSError):
+        pass
+    return Path.home() / "Documents"
+
+
+def backup_saves():
+    """Zips the whole SaveGames folder into Documents\\Satisfactory save backups\\<date time>.zip.
+    Returns the zip path, or None if there are no saves."""
+    import datetime
+    if not SAVES_DIR.exists() or not any(SAVES_DIR.rglob("*.sav")):
+        return None
+    out = documents_dir() / "Satisfactory save backups"
+    out.mkdir(parents=True, exist_ok=True)
+    name = out / datetime.datetime.now().strftime("%Y-%m-%d %H%M%S")
+    return Path(shutil.make_archive(str(name), "zip", root_dir=str(SAVES_DIR)))
 
 
 def is_game_folder(folder):
@@ -450,7 +477,8 @@ class App(tk.Tk):
         grow = ttk.Frame(info)
         grow.pack(fill="x", padx=8, pady=4)
         ttk.Button(grow, text="Choose game folder...", command=self.choose_folder).pack(side="right")
-        self.lbl_game = ttk.Label(grow, text="", wraplength=640, justify="left")
+        ttk.Button(grow, text="Back up saves", command=self.backup_now).pack(side="right", padx=8)
+        self.lbl_game = ttk.Label(grow, text="", wraplength=520, justify="left")
         self.lbl_game.pack(side="left", anchor="w")
         self.lbl_build = ttk.Label(info, text="", style="Head.TLabel")
         self.lbl_build.pack(anchor="w", padx=8)
@@ -693,8 +721,15 @@ class App(tk.Tk):
                                                    "Use '1. Download' first.")
             return
         if not messagebox.askyesno("Install", f"Copy build {b} over your game in\n{self.game}?\n\n"
-                                              "Your mods and saves are not touched. Close Satisfactory Mod Manager first."):
+                                              "Your mods and saves are not touched, and your saves are backed up "
+                                              "first. Close Satisfactory Mod Manager first."):
             return
+        z, err = self._backup()
+        if err and not messagebox.askyesno("Backup failed", f"Couldn't back up your saves:\n{err}\n\n"
+                                                            "Install anyway?"):
+            self.refresh()
+            return
+        self._last_backup = z
         self.busy = True
         for w in (self.btn_dl, self.btn_inst, self.btn_upd, self.btn_clean):
             w.config(state="disabled")
@@ -729,7 +764,10 @@ class App(tk.Tk):
         if not ok:
             messagebox.showerror("Install failed", f"Copy failed:\n{err}\n\nUse Steam's 'Verify integrity' to repair.")
         elif self.current_build == build:
+            z = getattr(self, "_last_backup", None)
             messagebox.showinfo("Done", f"Your game is now build {build}.\n\n"
+                                        + (f"Your saves were backed up to\n{z}\n\n" if z else "")
+                                        +
                                         "Next: click '3. Stop Steam auto-updating' (needs Steam closed), then step 4 "
                                         "for your mods.\n\nDon't use 'Verify integrity of game files' while you want to "
                                         "stay on this version: it puts the latest version back.")
@@ -753,6 +791,34 @@ class App(tk.Tk):
                                     "Satisfactory in Steam's Downloads, pause it and remove it from the queue.\n\n"
                                     "You can start Steam again.")
         self.refresh()
+
+    # ---- save backups
+    def _backup(self):
+        """Backs up saves; returns (zip path or None, error text or None)."""
+        self.config(cursor="watch")
+        self.status("Backing up your saves...")
+        self.update()
+        try:
+            return backup_saves(), None
+        except (OSError, ValueError) as e:
+            return None, str(e)
+        finally:
+            self.config(cursor="")
+
+    def backup_now(self):
+        z, err = self._backup()
+        self.refresh()
+        if err:
+            messagebox.showerror("Backup failed", f"Couldn't back up your saves:\n{err}")
+        elif z:
+            messagebox.showinfo("Saves backed up", f"All your saves are backed up to\n{z}\n\nTo restore one, unzip it "
+                                                   f"back into\n{SAVES_DIR}")
+            try:
+                os.startfile(z.parent)
+            except OSError:
+                pass
+        else:
+            messagebox.showinfo("No saves", f"No saves were found in\n{SAVES_DIR}")
 
     # ---- pick the game folder by hand (when Steam detection fails or finds the wrong copy)
     def choose_folder(self):
