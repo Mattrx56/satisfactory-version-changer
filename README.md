@@ -29,7 +29,9 @@ as an .exe. If you'd rather not run the .exe, run the source code instead.
 
 ## Steps
 
-1. **Close Satisfactory.** Open the app and pick the build you want. It lists known builds, or
+1. **Close Satisfactory.** Open the app. It finds the game in your Steam libraries by itself. If it
+   doesn't, or finds the wrong copy, click **Choose game folder...** and pick the folder with
+   `FactoryGameSteam.exe` in it (usually `...\steamapps\common\Satisfactory`). Pick the build you want. It lists known builds, or
    choose "Other build" and paste a manifest ID from
    [SteamDB](https://steamdb.info/depot/526871/manifests/).
 2. **1. Download.** Steam's console opens and the command is already copied. Click the box at the
@@ -38,12 +40,17 @@ as an .exe. If you'd rather not run the .exe, run the source code instead.
 3. **2. Install.** Copies the older build over your game. Your mods and saves aren't touched.
 4. **3. Stop Steam auto-updating.** Exit Steam completely first (Steam menu > Exit), click the
    button, then start Steam again.
-5. **4. Mods.** Close Satisfactory Mod Manager (also from the system tray). Click
+5. **Desktop shortcut.** Makes a `Satisfactory` shortcut on your desktop that starts the game's
+   `FactoryGameSteam.exe` directly. Use it instead of Steam's Play button, so launching doesn't
+   start a game update. Steam still needs to be running.
+6. **4. Mods.** Close Satisfactory Mod Manager (also from the system tray). Click
    **Find mod versions for my build**, then **Create SMM profile**. This makes a new SMM profile
    called `Build <number>` with every mod locked to the newest version that supports that build.
-   Your old profile is kept. In SMM, check the profile is selected, click **Mods off**, wait a second,
-   then **Mods on**. SMM installs those versions.
-6. Optional: **Delete download** frees the 28 GB download copy. Keeping it lets you switch back
+   Your old profile is kept. In SMM, open the **Profile** dropdown and pick `Build <number>`: SMM
+   sometimes keeps the old profile selected. SMM then installs those versions. If nothing happens,
+   click **Mods off**, wait a second, then **Mods on**. Click **Find mod versions for my build** again
+   to check: everything should be green, and the app warns you if SMM is still on another profile.
+7. Optional: **Delete download** frees the 28 GB download copy. Keeping it lets you switch back
    quickly if Steam updates the game by accident.
 
 ## Keeping the old version

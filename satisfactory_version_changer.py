@@ -20,10 +20,10 @@ import threading
 import tkinter as tk
 import urllib.request
 from pathlib import Path
-from tkinter import messagebox, ttk
+from tkinter import filedialog, messagebox, ttk
 
 APP_NAME = "Satisfactory Version Changer"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 USER_AGENT = f"SatisfactoryVersionChanger/{APP_VERSION}"
 APP_ID = 526870          # Satisfactory
 DEPOT_ID = 526871        # Satisfactory Windows game files
@@ -89,6 +89,38 @@ def read_build(folder):
         return int(data.get("Changelist")), data.get("GameVersion", "?")
     except (OSError, ValueError, TypeError):
         return None, None
+
+
+SETTINGS_FILE = Path(os.environ.get("APPDATA", "")) / "SatisfactoryVersionChanger" / "settings.json"
+
+
+def load_settings():
+    try:
+        return json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def save_settings(data):
+    try:
+        SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
+        SETTINGS_FILE.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def is_game_folder(folder):
+    return (Path(folder) / VERSION_FILE).exists() and (Path(folder) / "FactoryGame").is_dir()
+
+
+def acf_for(folder):
+    """Steam's appmanifest for a game folder inside <library>\\steamapps\\common\\, or None."""
+    folder = Path(folder)
+    if folder.parent.name.lower() == "common":
+        acf = folder.parent.parent / f"appmanifest_{APP_ID}.acf"
+        if acf.exists():
+            return acf
+    return None
 
 
 def steam_update_queued(acf):
@@ -389,10 +421,15 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(f"{APP_NAME} {APP_VERSION}  (unofficial)")
-        self.geometry("820x760")
-        self.minsize(720, 620)
+        # fit the screen: leave room for the taskbar and the title bar
+        h = max(480, min(760, self.winfo_screenheight() - 110))
+        self.geometry(f"860x{h}+40+20")
+        self.minsize(720, 480)
         self.steam = steam_path()
         self.game, self.acf = find_game(self.steam) if self.steam else (None, None)
+        saved = load_settings().get("game_folder")
+        if saved and is_game_folder(saved):
+            self.game, self.acf = Path(saved), acf_for(saved)
         self.depot_dir = (self.steam / "steamapps" / "content" / f"app_{APP_ID}" / f"depot_{DEPOT_ID}") if self.steam else None
         self.busy = False
         self.current_build = None
@@ -410,8 +447,11 @@ class App(tk.Tk):
 
         info = ttk.LabelFrame(self, text="Your game")
         info.pack(fill="x", **pad)
-        self.lbl_game = ttk.Label(info, text="", wraplength=780, justify="left")
-        self.lbl_game.pack(anchor="w", padx=8, pady=4)
+        grow = ttk.Frame(info)
+        grow.pack(fill="x", padx=8, pady=4)
+        ttk.Button(grow, text="Choose game folder...", command=self.choose_folder).pack(side="right")
+        self.lbl_game = ttk.Label(grow, text="", wraplength=640, justify="left")
+        self.lbl_game.pack(side="left", anchor="w")
         self.lbl_build = ttk.Label(info, text="", style="Head.TLabel")
         self.lbl_build.pack(anchor="w", padx=8)
         self.lbl_queue = ttk.Label(info, text="", style="Warn.TLabel", wraplength=780, justify="left")
@@ -442,6 +482,9 @@ class App(tk.Tk):
         self.btn_upd = ttk.Button(self.btns, text="3. Stop Steam auto-updating", style="Big.TButton",
                                   command=self.set_update_on_launch)
         self.btn_upd.pack(side="left")
+        self.btn_lnk = ttk.Button(self.btns, text="Desktop shortcut", style="Big.TButton",
+                                  command=self.desktop_shortcut)
+        self.btn_lnk.pack(side="left", padx=8)
         self.btn_clean = ttk.Button(self.btns, text="Delete download", command=self.delete_download)
         self.btn_clean.pack(side="right")
 
@@ -463,7 +506,7 @@ class App(tk.Tk):
         cols = ("mod", "you", "pick", "status")
         frame = ttk.Frame(mods)
         frame.pack(fill="both", expand=True)
-        self.tree = ttk.Treeview(frame, columns=cols, show="headings", height=12)
+        self.tree = ttk.Treeview(frame, columns=cols, show="headings", height=6)
         for c, w, t in zip(cols, (200, 110, 110, 340), ("Mod", "You have", "For this build", "")):
             self.tree.heading(c, text=t)
             self.tree.column(c, width=w, anchor="w")
@@ -494,10 +537,14 @@ class App(tk.Tk):
         self.lbl_status.config(text=text)
 
     def refresh(self):
-        if not self.steam:
-            self.lbl_game.config(text="Steam was not found on this PC. This tool only works with the Steam version.")
+        if self.game:
+            self.lbl_game.config(text=f"Game folder: {self.game}")
+        elif not self.steam:
+            self.lbl_game.config(text="Steam was not found on this PC. This tool only works with the Steam version. "
+                                      "If Steam is installed, click 'Choose game folder...'.")
         elif not self.game:
-            self.lbl_game.config(text=f"Steam: {self.steam}\nSatisfactory is not installed in any Steam library.")
+            self.lbl_game.config(text=f"Steam: {self.steam}\nSatisfactory wasn't found in your Steam libraries. "
+                                      "Click 'Choose game folder...' to pick it.")
         else:
             self.lbl_game.config(text=f"Game folder: {self.game}")
         b, gv = read_build(self.game) if self.game else (None, None)
@@ -519,6 +566,7 @@ class App(tk.Tk):
                                  state="normal" if self.game else "disabled")
             self.btn_upd.config(state="normal" if (self.acf and not latest) else "disabled")
             self.btn_find.config(state="normal" if (self.game and b) else "disabled")
+            self.btn_lnk.config(state="normal" if self.game else "disabled")
         if self.busy:
             return
         if latest:
@@ -706,6 +754,57 @@ class App(tk.Tk):
                                     "You can start Steam again.")
         self.refresh()
 
+    # ---- pick the game folder by hand (when Steam detection fails or finds the wrong copy)
+    def choose_folder(self):
+        folder = filedialog.askdirectory(title="Choose the Satisfactory game folder (the one with FactoryGameSteam.exe)",
+                                         initialdir=str(self.game) if self.game else None)
+        if not folder:
+            return
+        folder = Path(folder)
+        if not is_game_folder(folder):
+            messagebox.showerror("Not the game folder",
+                                 f"{folder}\n\nThis doesn't look like the Satisfactory game folder. Pick the folder that "
+                                 "has FactoryGameSteam.exe and the FactoryGame folder in it, usually\n"
+                                 "...\\steamapps\\common\\Satisfactory")
+            return
+        acf = acf_for(folder)
+        if not acf:
+            if not messagebox.askyesno("Not in a Steam library",
+                                       "This folder isn't inside a Steam library (...\\steamapps\\common\\), so the app "
+                                       "can't change Steam's update setting for it. Downloading an older build still "
+                                       "needs Steam.\n\nUse this folder anyway?"):
+                return
+        self.game, self.acf = folder, acf
+        if not self.steam:
+            self.steam = steam_path()
+        save_settings(dict(load_settings(), game_folder=str(folder)))
+        self.resolved = None
+        self.btn_prof.config(state="disabled")
+        self.tree.delete(*self.tree.get_children())
+        self.lbl_mods.config(text="", style="TLabel")
+        self.refresh()
+
+    # ---- desktop shortcut straight to the game's exe
+    def desktop_shortcut(self):
+        exe = Path(self.game) / "FactoryGameSteam.exe"
+        if not exe.exists():
+            messagebox.showerror("Not found", f"Couldn't find {exe}")
+            return
+        script = ("$s = New-Object -ComObject WScript.Shell; "
+                  "$p = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Satisfactory.lnk'; "
+                  "$l = $s.CreateShortcut($p); $l.TargetPath = $env:SVC_TARGET; "
+                  "$l.WorkingDirectory = $env:SVC_DIR; $l.IconLocation = $env:SVC_TARGET; $l.Save(); $p")
+        env = dict(os.environ, SVC_TARGET=str(exe), SVC_DIR=str(self.game))
+        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
+                           capture_output=True, text=True, env=env,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        if r.returncode != 0:
+            messagebox.showerror("Failed", f"Couldn't make the shortcut:\n{r.stderr.strip()}")
+            return
+        messagebox.showinfo("Shortcut made", f"Made a 'Satisfactory' shortcut on your desktop that starts\n{exe}\n\n"
+                                             "Use it instead of Steam's Play button, so Steam doesn't start a game "
+                                             "update when you launch. Steam still needs to be running.")
+
     # ---- 4. mods
     def _roots(self):
         """Mods to keep: the enabled mods in this game's SMM profile, or the installed mods without SMM."""
@@ -725,7 +824,8 @@ class App(tk.Tk):
             return
         self.btn_find.config(state="disabled")
         self.btn_prof.config(state="disabled")
-        self.lbl_mods.config(text=f"Looking up {len(roots)} mods on ficsit.app for build {self.current_build}...")
+        self.lbl_mods.config(text=f"Looking up {len(roots)} mods on ficsit.app for build {self.current_build}...",
+                             style="TLabel")
         build = self.current_build
 
         def work():
@@ -760,10 +860,22 @@ class App(tk.Tk):
         for _, _, values, tag in sorted(rows):
             self.tree.insert("", "end", values=values, tags=(tag,))
         bad = [r for r, why in problems.items() if not why.startswith("Not on")]
+        warn = ""
+        if smm_available():
+            want = f"Build {build}"
+            using = smm_profile_for(self.game)
+            try:
+                exists = want in _load_json(FICSIT_DIR / "profiles.json").get("profiles", {})
+            except (OSError, ValueError):
+                exists = False
+            if exists and using and using != want:
+                warn = (f"\nSatisfactory Mod Manager is using the profile '{using}' for this game, not '{want}'. "
+                        f"In SMM, open the Profile dropdown and pick '{want}', then check again.")
+        else:
+            warn = "\nSatisfactory Mod Manager isn't set up, so a profile can't be made. Install these versions by hand."
         self.lbl_mods.config(text=(f"Build {build}: {len(pinned)} mods have a version for this build"
                                    + (f", {len(bad)} don't (they'll be turned off): {', '.join(sorted(bad))}" if bad else ".")
-                                   + ("" if smm_available() else "\nSatisfactory Mod Manager isn't set up, so a profile "
-                                      "can't be made. Install these versions by hand.")))
+                                   + warn), style="Warn.TLabel" if warn else "TLabel")
         self.resolved = (build, base, pinned, problems)
         self.btn_prof.config(state="normal" if (smm_available() and pinned) else "disabled")
 
@@ -788,9 +900,10 @@ class App(tk.Tk):
                             f"Made the SMM profile '{name}' with {len(pinned)} mods locked to versions that support "
                             f"build {build}, and selected it for this game. Your profile '{base}' is unchanged.\n\n"
                             "Now:\n"
-                            f"1. Open Satisfactory Mod Manager. Check 'Profile' shows '{name}'.\n"
-                            "2. Click 'Mods off', wait a second, then 'Mods on'. SMM then downloads and installs "
-                            "those versions (progress bar at the bottom).\n"
+                            f"1. Open Satisfactory Mod Manager. In the Profile dropdown, pick '{name}' "
+                            "(SMM sometimes keeps the old profile selected).\n"
+                            "2. SMM should install those versions (progress bar at the bottom). If nothing "
+                            "happens, click 'Mods off', wait a second, then 'Mods on'.\n"
                             "3. When it's done, click 'Find mod versions for my build' here again: everything "
                             "should be green.\n\n"
                             "Don't click 'Update' on mods in SMM while you stay on this build.")
