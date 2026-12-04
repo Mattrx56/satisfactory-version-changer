@@ -1,0 +1,81 @@
+# Satisfactory Version Changer (unofficial)
+
+A small Windows app that puts the **Steam** copy of Satisfactory back on an older game build, so you
+can keep playing with mods that haven't been updated for the latest patch yet. It can also set up
+Satisfactory Mod Manager (SMM) with the newest version of each of your mods that still supports that
+build.
+
+> **Unofficial.** Not made by or affiliated with Coffee Stain Studios, ficsit.app, the Satisfactory
+> Modding team, or any mod author. Use at your own risk, and **back up your saves first**
+> (`%LOCALAPPDATA%\FactoryGame\Saved\SaveGames`).
+
+## What it does (and doesn't)
+
+- It **doesn't** include or share any game files. Your own Steam downloads the older build with
+  Steam's built-in `download_depot` console command, so it only works if you own the game on Steam.
+- It **never** asks for or sees your Steam login.
+- Steam (not Epic) on Windows only.
+- It only talks to the internet to read public mod information from the ficsit.app API (step 4).
+  Nothing about you or your PC is sent.
+
+## Download
+
+Get `Satisfactory Version Changer.exe` from the Releases page, or run the source with Python 3.10+:
+`python satisfactory_version_changer.py` (no extra packages needed).
+
+The first time, Windows may say **"Windows protected your PC"** because the app isn't signed.
+Click **More info**, then **Run anyway**. Some antivirus programs also flag Python apps packaged
+as an .exe. If you'd rather not run the .exe, run the source code instead.
+
+## Steps
+
+1. **Close Satisfactory.** Open the app and pick the build you want. It lists known builds, or
+   choose "Other build" and paste a manifest ID from
+   [SteamDB](https://steamdb.info/depot/526871/manifests/).
+2. **1. Download.** Steam's console opens and the command is already copied. Click the box at the
+   bottom of the Console tab, press **Ctrl+V**, then **Enter**. It's about 28 GB and Steam shows no
+   progress bar, but the app does. Leave Steam open.
+3. **2. Install.** Copies the older build over your game. Your mods and saves aren't touched.
+4. **3. Stop Steam auto-updating.** Exit Steam completely first (Steam menu > Exit), click the
+   button, then start Steam again.
+5. **4. Mods.** Close Satisfactory Mod Manager (also from the system tray). Click
+   **Find mod versions for my build**, then **Create SMM profile**. This makes a new SMM profile
+   called `Build <number>` with every mod locked to the newest version that supports that build.
+   Your old profile is kept. In SMM, check the profile is selected, click **Mods off**, wait a second,
+   then **Mods on**. SMM installs those versions.
+6. Optional: **Delete download** frees the 28 GB download copy. Keeping it lets you switch back
+   quickly if Steam updates the game by accident.
+
+## Keeping the old version
+
+- **Don't** use Steam's "Verify integrity of game files". It puts the latest version back.
+- When a new game patch comes out, Steam may still queue it, especially after you launch the game.
+  The app shows a red warning when that happens. In Steam, open **Downloads**, pause Satisfactory
+  and remove it from the queue (the X). If the update runs anyway, do steps 2 and 3 again.
+- **Don't** click "Update" on mods in SMM while you stay on the old build.
+- **Multiplayer:** everyone in the session needs the same build and the same mod versions.
+  A dedicated server must be on the same build too. Many hosting companies can't install older builds.
+
+## Going back to the latest version
+
+Pick **Latest version on Steam** and click **Go back to latest**. Steam verifies the files and
+downloads the current version. The app offers to switch SMM back to your `Default` profile.
+
+## Limits
+
+- Mod pages on ficsit.app usually say a mod works on "this build **or newer**". So the mod lookup is
+  reliable when going back to an **older** build, but it can't tell whether an old mod really works on
+  a **newer** build than it was made for.
+- Mods that aren't on ficsit.app are left as they are.
+- Builds older than what your saves were made on may not load those saves.
+
+## Credits
+
+Made with **Claude** (Anthropic's AI assistant), using Claude Code.
+
+Thanks to the Satisfactory Modding community, ficsit.app, and SteamDB, whose public information
+makes this possible.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
