@@ -1,5 +1,7 @@
 # Satisfactory Version Changer (unofficial)
 
+![Satisfactory Version Changer](screenshot.png)
+
 ## Did a Satisfactory update break your modded game?
 
 Did Satisfactory release a new version and break your modded game? Well, fret no more! We now have

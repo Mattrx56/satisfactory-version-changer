@@ -23,7 +23,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 APP_NAME = "Satisfactory Version Changer"
-APP_VERSION = "1.0.2"
+APP_VERSION = "1.0.3"
 USER_AGENT = f"SatisfactoryVersionChanger/{APP_VERSION}"
 APP_ID = 526870          # Satisfactory
 DEPOT_ID = 526871        # Satisfactory Windows game files
@@ -448,10 +448,16 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(f"{APP_NAME} {APP_VERSION}  (unofficial)")
+        ico = Path(getattr(sys, "_MEIPASS", Path(__file__).parent)) / "icon.ico"   # bundled in the .exe
+        if ico.exists():
+            try:
+                self.iconbitmap(default=str(ico))   # this window and its dialogs
+            except tk.TclError:
+                pass
         # fit the screen: leave room for the taskbar and the title bar
-        h = max(480, min(760, self.winfo_screenheight() - 110))
-        self.geometry(f"860x{h}+40+20")
-        self.minsize(720, 480)
+        h = max(520, min(800, self.winfo_screenheight() - 100))
+        self.geometry(f"900x{h}+30+10")
+        self.minsize(780, 520)
         self.steam = steam_path()
         self.game, self.acf = find_game(self.steam) if self.steam else (None, None)
         saved = load_settings().get("game_folder")
@@ -466,88 +472,149 @@ class App(tk.Tk):
 
     # ---- layout
     def _build_ui(self):
-        pad = {"padx": 10, "pady": 4}
-        style = ttk.Style(self)
-        style.configure("Big.TButton", padding=(10, 6))
-        style.configure("Head.TLabel", font=("Segoe UI", 11, "bold"))
-        style.configure("Warn.TLabel", foreground="#b00020")
+        BG, CARD, LINE = "#eceff3", "#ffffff", "#d5dae1"
+        INK, MUTED = "#1f2328", "#5b6470"
+        ORANGE, ORANGE_HI, ORANGE_OFF = "#f59a23", "#ffb04d", "#f6d9b0"
+        HEADER = "#22262d"
+        base = ("Segoe UI", 10)
 
-        info = ttk.LabelFrame(self, text="Your game")
+        self.configure(bg=BG)
+        style = ttk.Style(self)
+        style.theme_use("clam")
+        style.configure(".", font=base, background=CARD, foreground=INK, bordercolor=LINE,
+                        lightcolor=CARD, darkcolor=CARD, focuscolor=ORANGE)
+        style.configure("TFrame", background=CARD)
+        style.configure("Outer.TFrame", background=BG)
+        style.configure("TLabel", background=CARD, foreground=INK)
+        style.configure("Muted.TLabel", foreground=MUTED)
+        style.configure("Foot.TLabel", background=BG, foreground=MUTED, font=("Segoe UI", 9))
+        style.configure("Head.TLabel", font=("Segoe UI Semibold", 12))
+        style.configure("Warn.TLabel", foreground="#b00020")
+        style.configure("TLabelframe", background=CARD, bordercolor=LINE, relief="solid", borderwidth=1)
+        style.configure("TLabelframe.Label", background=CARD, foreground=INK, font=("Segoe UI Semibold", 11))
+        style.configure("TButton", background="#e4e8ee", foreground=INK, borderwidth=0, padding=(10, 5),
+                        focuscolor="#e4e8ee")
+        style.map("TButton", background=[("disabled", "#eef0f3"), ("active", "#d6dbe3")],
+                  foreground=[("disabled", "#a0a7b0")])
+        style.configure("Accent.TButton", background=ORANGE, foreground="#1b1b1b", padding=(12, 6),
+                        font=("Segoe UI Semibold", 10), focuscolor=ORANGE)
+        style.map("Accent.TButton", background=[("disabled", ORANGE_OFF), ("active", ORANGE_HI)],
+                  foreground=[("disabled", "#8c7a63")])
+        style.configure("TCombobox", fieldbackground=CARD, background=CARD, arrowcolor=INK, padding=4)
+        style.map("TCombobox", fieldbackground=[("readonly", CARD)], selectbackground=[("readonly", CARD)],
+                  selectforeground=[("readonly", INK)])
+        style.configure("TEntry", fieldbackground=CARD, padding=4)
+        style.configure("Horizontal.TProgressbar", troughcolor="#e6e9ee", background=ORANGE, bordercolor="#e6e9ee",
+                        lightcolor=ORANGE, darkcolor=ORANGE, thickness=8)
+        style.configure("Treeview", background=CARD, fieldbackground=CARD, rowheight=24, borderwidth=0)
+        style.configure("Treeview.Heading", background="#f2f4f7", foreground=MUTED, relief="flat",
+                        font=("Segoe UI Semibold", 9))
+        style.map("Treeview", background=[("selected", "#fde7c7")], foreground=[("selected", INK)])
+        style.configure("Vertical.TScrollbar", background="#dfe3e9", troughcolor=CARD, bordercolor=CARD,
+                        arrowcolor=MUTED)
+
+        # header: icon, name and what it does
+        head = tk.Frame(self, bg=HEADER, height=84)
+        head.pack(fill="x")
+        head.pack_propagate(False)
+        png = Path(getattr(sys, "_MEIPASS", Path(__file__).parent)) / "icon.png"
+        try:
+            self._logo = tk.PhotoImage(file=str(png)).subsample(5)   # 256 px -> about 52 px
+            tk.Label(head, image=self._logo, bg=HEADER).pack(side="left", padx=(16, 12))
+        except tk.TclError:
+            pass
+        names = tk.Frame(head, bg=HEADER)
+        names.pack(side="left", fill="y", pady=(14, 10))
+        tk.Label(names, text=APP_NAME, bg=HEADER, fg="white", font=("Segoe UI Semibold", 16)).pack(anchor="w")
+        tk.Label(names, text="Roll your game back to a build your mods still support", bg=HEADER, fg="#b9c0ca",
+                 font=("Segoe UI", 10)).pack(anchor="w")
+        tk.Label(head, text=f"v{APP_VERSION}  ·  unofficial", bg="#323842", fg="#d6dbe2", padx=10, pady=3,
+                 font=("Segoe UI", 9)).pack(side="right", padx=16)
+        tk.Frame(self, bg=ORANGE, height=3).pack(fill="x")
+
+        body = ttk.Frame(self, style="Outer.TFrame")
+        body.pack(fill="both", expand=True, padx=12, pady=(8, 0))
+        pad = {"pady": 4}
+
+        info = ttk.LabelFrame(body, text=" Your game ", padding=(10, 4, 10, 6))
         info.pack(fill="x", **pad)
         grow = ttk.Frame(info)
-        grow.pack(fill="x", padx=8, pady=4)
+        grow.pack(fill="x")
         ttk.Button(grow, text="Choose game folder...", command=self.choose_folder).pack(side="right")
         ttk.Button(grow, text="Back up saves", command=self.backup_now).pack(side="right", padx=8)
-        self.lbl_game = ttk.Label(grow, text="", wraplength=520, justify="left")
-        self.lbl_game.pack(side="left", anchor="w")
-        self.lbl_build = ttk.Label(info, text="", style="Head.TLabel")
-        self.lbl_build.pack(anchor="w", padx=8)
-        self.lbl_queue = ttk.Label(info, text="", style="Warn.TLabel", wraplength=780, justify="left")
-        self.lbl_queue.pack(anchor="w", padx=8, pady=(0, 6))
+        left = ttk.Frame(grow)
+        left.pack(side="left", fill="x", expand=True)
+        self.lbl_build = ttk.Label(left, text="", style="Head.TLabel")
+        self.lbl_build.pack(anchor="w")
+        self.lbl_game = ttk.Label(left, text="", style="Muted.TLabel", wraplength=520, justify="left")
+        self.lbl_game.pack(anchor="w")
+        self.lbl_queue = ttk.Label(info, text="", style="Warn.TLabel", wraplength=820, justify="left")
+        self.lbl_queue.pack(anchor="w")
 
-        sw = ttk.LabelFrame(self, text="Change game version")
+        sw = ttk.LabelFrame(body, text=" Change game version ", padding=(10, 4, 10, 8))
         sw.pack(fill="x", **pad)
         row = ttk.Frame(sw)
-        row.pack(fill="x", padx=8, pady=6)
-        ttk.Label(row, text="Version:").pack(side="left")
-        self.cmb = ttk.Combobox(row, state="readonly", width=70,
+        row.pack(fill="x", pady=(0, 6))
+        ttk.Label(row, text="Version").pack(side="left")
+        self.cmb = ttk.Combobox(row, state="readonly", width=72,
                                 values=[p["label"] for p in PRESETS] + [CUSTOM_LABEL, LATEST_LABEL])
         self.cmb.current(0)
-        self.cmb.pack(side="left", padx=8)
+        self.cmb.pack(side="left", padx=10)
         self.cmb.bind("<<ComboboxSelected>>", lambda e: self.refresh())
         self.custom_row = ttk.Frame(sw)
-        ttk.Label(self.custom_row, text="Manifest ID:").pack(side="left")
+        ttk.Label(self.custom_row, text="Manifest ID").pack(side="left")
         self.ent_manifest = ttk.Entry(self.custom_row, width=24)
-        self.ent_manifest.pack(side="left", padx=8)
-        ttk.Label(self.custom_row, text="(from steamdb.info/depot/526871/manifests)").pack(side="left")
+        self.ent_manifest.pack(side="left", padx=10)
+        ttk.Label(self.custom_row, text="from steamdb.info/depot/526871/manifests", style="Muted.TLabel").pack(side="left")
 
         self.btns = ttk.Frame(sw)
-        self.btns.pack(fill="x", padx=8, pady=4)
-        self.btn_dl = ttk.Button(self.btns, text="1. Download", style="Big.TButton", command=self.download)
+        self.btns.pack(fill="x", pady=2)
+        self.btn_dl = ttk.Button(self.btns, text="1. Download", style="Accent.TButton", command=self.download)
         self.btn_dl.pack(side="left")
-        self.btn_inst = ttk.Button(self.btns, text="2. Install", style="Big.TButton", command=self.install)
+        self.btn_inst = ttk.Button(self.btns, text="2. Install", style="Accent.TButton", command=self.install)
         self.btn_inst.pack(side="left", padx=8)
-        self.btn_upd = ttk.Button(self.btns, text="3. Stop Steam auto-updating", style="Big.TButton",
+        self.btn_upd = ttk.Button(self.btns, text="3. Stop Steam auto-updating", style="Accent.TButton",
                                   command=self.set_update_on_launch)
         self.btn_upd.pack(side="left")
-        self.btn_lnk = ttk.Button(self.btns, text="Desktop shortcut", style="Big.TButton",
-                                  command=self.desktop_shortcut)
+        self.btn_lnk = ttk.Button(self.btns, text="Desktop shortcut", command=self.desktop_shortcut)
         self.btn_lnk.pack(side="left", padx=8)
         self.btn_clean = ttk.Button(self.btns, text="Delete download", command=self.delete_download)
         self.btn_clean.pack(side="right")
 
-        self.lbl_status = ttk.Label(sw, text="", wraplength=780, justify="left")
-        self.lbl_status.pack(anchor="w", padx=8, pady=4)
+        self.lbl_status = ttk.Label(sw, text="", style="Muted.TLabel", wraplength=820, justify="left")
+        self.lbl_status.pack(anchor="w", pady=(6, 4))
         self.prog = ttk.Progressbar(sw, mode="determinate", maximum=100)
-        self.prog.pack(fill="x", padx=8, pady=(0, 8))
+        self.prog.pack(fill="x")
 
-        mods = ttk.LabelFrame(self, text="4. Mods (Satisfactory Mod Manager)")
+        mods = ttk.LabelFrame(body, text=" 4. Mods (Satisfactory Mod Manager) ", padding=(10, 4, 10, 8))
         mods.pack(fill="both", expand=True, **pad)
         top = ttk.Frame(mods)
-        top.pack(fill="x", padx=8, pady=4)
-        self.btn_find = ttk.Button(top, text="Find mod versions for my build", command=self.find_mods)
+        top.pack(fill="x", pady=(0, 4))
+        self.btn_find = ttk.Button(top, text="Find mod versions for my build", style="Accent.TButton",
+                                   command=self.find_mods)
         self.btn_find.pack(side="left")
-        self.btn_prof = ttk.Button(top, text="Create SMM profile", command=self.make_profile, state="disabled")
+        self.btn_prof = ttk.Button(top, text="Create SMM profile", style="Accent.TButton", command=self.make_profile,
+                                   state="disabled")
         self.btn_prof.pack(side="left", padx=8)
-        self.lbl_mods = ttk.Label(mods, text="", wraplength=780, justify="left")
-        self.lbl_mods.pack(anchor="w", padx=8)
+        self.lbl_mods = ttk.Label(mods, text="", wraplength=820, justify="left")
+        self.lbl_mods.pack(anchor="w", pady=(0, 4))
         cols = ("mod", "you", "pick", "status")
-        frame = ttk.Frame(mods)
+        frame = tk.Frame(mods, bg=LINE, padx=1, pady=1)   # thin border around the list
         frame.pack(fill="both", expand=True)
-        self.tree = ttk.Treeview(frame, columns=cols, show="headings", height=6)
-        for c, w, t in zip(cols, (200, 110, 110, 340), ("Mod", "You have", "For this build", "")):
-            self.tree.heading(c, text=t)
+        self.tree = ttk.Treeview(frame, columns=cols, show="headings", height=5)
+        for c, w, t in zip(cols, (200, 110, 110, 360), ("Mod", "You have", "For this build", "")):
+            self.tree.heading(c, text=t, anchor="w")
             self.tree.column(c, width=w, anchor="w")
         sb = ttk.Scrollbar(frame, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=sb.set)
-        self.tree.pack(side="left", fill="both", expand=True, padx=(8, 0), pady=(0, 8))
-        sb.pack(side="left", fill="y", pady=(0, 8), padx=(0, 8))
+        self.tree.pack(side="left", fill="both", expand=True)
+        sb.pack(side="left", fill="y")
         self.tree.tag_configure("bad", foreground="#b00020")
-        self.tree.tag_configure("chg", foreground="#8a5a00")
+        self.tree.tag_configure("chg", foreground="#9a5b00")
         self.tree.tag_configure("ok", foreground="#1b7a1b")
 
         ttk.Label(self, text="Unofficial tool. Not made by Coffee Stain Studios, ficsit.app or any mod author.",
-                  foreground="#666").pack(anchor="w", padx=12, pady=(0, 6))
+                  style="Foot.TLabel").pack(anchor="w", padx=14, pady=(2, 6))
 
     # ---- helpers
     def choice(self):
@@ -1013,4 +1080,9 @@ if __name__ == "__main__":
     if "--selftest" in sys.argv:
         selftest(lookup="--lookup" in sys.argv)
         sys.exit(0)
+    try:   # own taskbar entry and icon, instead of Python's, when run from source
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("SatisfactoryVersionChanger")
+    except (AttributeError, OSError):
+        pass
     App().mainloop()
