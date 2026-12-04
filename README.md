@@ -98,7 +98,9 @@ downloads the current version. The app offers to switch SMM back to your `Defaul
 
 ## Credits
 
-Made with **Claude** (Anthropic's AI assistant), using Claude Code.
+Created by **[Mattrx56](https://github.com/Mattrx56)**: idea, design direction and testing.
+
+Built with **Claude** (Anthropic's AI assistant), using Claude Code.
 
 Thanks to the Satisfactory Modding community, ficsit.app, and SteamDB, whose public information
 makes this possible.
