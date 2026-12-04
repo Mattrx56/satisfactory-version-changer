@@ -1,5 +1,14 @@
 # Satisfactory Version Changer (unofficial)
 
+## Did a Satisfactory update break your modded game?
+
+Did Satisfactory release a new version and break your modded game? Well, fret no more! We now have
+a tool to roll back your game to the version that was working before the update. This lets you keep
+enjoying your modded game while you wait for the modders to release their updated versions. No more
+waiting for the mod release before you can continue.
+
+## What it is
+
 A small Windows app that puts the **Steam** copy of Satisfactory back on an older game build, so you
 can keep playing with mods that haven't been updated for the latest patch yet. It can also set up
 Satisfactory Mod Manager (SMM) with the newest version of each of your mods that still supports that
