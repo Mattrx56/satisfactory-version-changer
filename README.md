@@ -107,4 +107,4 @@ makes this possible.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT, © 2026 Mattrx56. See [LICENSE](LICENSE).

@@ -8,7 +8,7 @@ How it gets an old build: Steam's own console command `download_depot`, which yo
 yourself. Only works if you own the game on Steam. This app never asks for or sees your Steam login.
 
 Not made by or affiliated with Coffee Stain Studios, ficsit.app or any mod author.
-License: MIT (see LICENSE).
+Created by Mattrx56, built with Claude. License: MIT (see LICENSE).
 """
 import json
 import os
@@ -23,7 +23,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 APP_NAME = "Satisfactory Version Changer"
-APP_VERSION = "1.0.3"
+APP_VERSION = "1.0.4"
 USER_AGENT = f"SatisfactoryVersionChanger/{APP_VERSION}"
 APP_ID = 526870          # Satisfactory
 DEPOT_ID = 526871        # Satisfactory Windows game files
@@ -613,8 +613,11 @@ class App(tk.Tk):
         self.tree.tag_configure("chg", foreground="#9a5b00")
         self.tree.tag_configure("ok", foreground="#1b7a1b")
 
-        ttk.Label(self, text="Unofficial tool. Not made by Coffee Stain Studios, ficsit.app or any mod author.",
-                  style="Foot.TLabel").pack(anchor="w", padx=14, pady=(2, 6))
+        foot = ttk.Frame(self, style="Outer.TFrame")
+        foot.pack(fill="x", padx=14, pady=(2, 6))
+        ttk.Label(foot, text="Unofficial tool. Not made by Coffee Stain Studios, ficsit.app or any mod author.",
+                  style="Foot.TLabel").pack(side="left")
+        ttk.Label(foot, text="by Mattrx56  ·  built with Claude", style="Foot.TLabel").pack(side="right")
 
     # ---- helpers
     def choice(self):
